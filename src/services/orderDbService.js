@@ -314,7 +314,9 @@ async function upsertVerifiedSeller(data) {
 //                                       happened — implicit trust)
 //   - pan              IS NOT NULL   (PAN was captured during the flow)
 //   - processed_by     = 'BOT'       (bot ran the live verification)
-//   - name_match_status= 'MATCH'     (PAN name matched KYC / bank holder)
+//   - name_match_status IN ('MATCH','NOT_CHECKED')
+//                                    (MATCH = legacy PAN-name match;
+//                                     NOT_CHECKED = PAN validated only)
 //
 // Returns true if a verified_sellers row was inserted/refreshed, false if
 // the order didn't qualify, null on error.
@@ -333,7 +335,11 @@ async function promoteToVerifiedIfEligible(orderNo) {
     if (o.state !== "COMPLETED")           return false;
     if (!o.pan)                            return false;
     if (o.processed_by !== "BOT")          return false;
-    if (o.name_match_status !== "MATCH")   return false;
+    // MATCH       = legacy orders where PAN name matched KYC / bank holder.
+    // NOT_CHECKED = PAN validated (format + Govt registry + individual);
+    //               name match removed since Surepass no longer returns it.
+    // MISMATCH (or NULL) never qualifies.
+    if (!["MATCH", "NOT_CHECKED"].includes(o.name_match_status)) return false;
 
     await upsertVerifiedSeller({
       pan:            o.pan,

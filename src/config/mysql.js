@@ -117,7 +117,6 @@ const TEMPLATE_DEFAULTS = [
         order: 1,
         text:
           "✅ PAN verified successfully.\n\n" +
-          "Name on PAN     : {panName}\n" +
           "PAN             : {pan}\n\n" +
           "Your order is being prepared. Please wait for an update. ⏳\n\n" +
           "Amount (Pre-TDS)  : ₹{preTDS}\n" +
@@ -1208,7 +1207,7 @@ async function initMysql() {
         WHERE o.pan IS NOT NULL
           AND o.processed_by = 'BOT'
           AND o.state = 'COMPLETED'
-          AND o.name_match_status = 'MATCH'
+          AND o.name_match_status IN ('MATCH', 'NOT_CHECKED')
         GROUP BY o.pan
       `);
       if (bf?.affectedRows > 0) {

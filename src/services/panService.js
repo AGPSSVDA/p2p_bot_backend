@@ -92,13 +92,13 @@ async function verifyPAN(pan) {
       return { valid: false, reason: msg, source: 'surepass' };
     }
 
-    // success:true path
-    const fullName = (data.full_name || '').trim();
+    // success:true path → PAN exists in the Govt (ITD) registry = valid.
+    //   Surepass stopped returning the holder's name (full_name is null for
+    //   every PAN since Dec 2026), so the name is NOT required and NOT used
+    //   for any matching. Validity = correct format + exists in registry +
+    //   individual (person) PAN.
+    const fullName = (data.full_name || '').trim() || null;
     const category = String(data.category || '').toLowerCase();
-
-    if (!fullName) {
-      return { valid: false, reason: 'PAN does not exist in registry', source: 'surepass' };
-    }
 
     if (category && category !== 'person') {
       return {
@@ -108,9 +108,9 @@ async function verifyPAN(pan) {
       };
     }
 
-    logger.info('Surepass PAN verified', {
+    logger.info('Surepass PAN verified (exists in registry)', {
       pan:  maskPAN(cleanPan),
-      name: fullName,
+      name: fullName || '(not returned by Surepass)',
       category,
     });
 
